@@ -1,5 +1,5 @@
 {
-  "meetup": { "place": "Frankfurt Airport, Terminal 1 arrivals", "at": "2027-01-15T15:00:00+01:00" },
+  "meetup": { "place": "Frankfurt Airport, Terminal 1 arrivals", "at": "2027-01-15T15:00:00+01:00", "tz": "Europe/Berlin" },
   "travellers": [
     {
       "id": "dad",

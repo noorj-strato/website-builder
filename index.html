@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Family trip</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <form id="unlock">
+    <h1>Family trip</h1>
+    <label for="password">Password</label>
+    <input id="password" type="password" autocomplete="current-password" required autofocus>
+    <button type="submit">Open</button>
+    <p id="error" role="alert"></p>
+  </form>
+  <main id="app" hidden>
+    <h1>Family trip</h1>
+    <section id="status-strip" aria-label="Where is everyone"></section>
+    <section id="meetup" hidden></section>
+    <section id="timelines"></section>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
