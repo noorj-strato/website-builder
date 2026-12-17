@@ -63,3 +63,19 @@ test('trackingUrl', () => {
 test('traveller with no legs does not crash summarize', () => {
   assert.equal(summarize(trav([]), new Date()).state, 'not-departed');
 });
+
+test('rejects unknown IANA time zones on legs and meetup', () => {
+  const x = example(); x.travellers[0].legs[0].to.tz = 'Europe/Frankfurt';
+  assert.ok(validateItinerary(x).some((e) => /tz|time zone/i.test(e)));
+  const y = example(); y.meetup.tz = 'Mars/Olympus';
+  assert.ok(validateItinerary(y).some((e) => /tz|time zone/i.test(e)));
+});
+
+test('rejects times without a UTC offset', () => {
+  for (const bad of ['2027-01-14T18:00:00', '2027-01-15']) {
+    const x = example(); x.travellers[0].legs[0].departAt = bad;
+    assert.ok(validateItinerary(x).some((e) => /offset/i.test(e)), bad);
+  }
+  const y = example(); y.meetup.at = '2027-01-15T15:00:00';
+  assert.ok(validateItinerary(y).some((e) => /offset/i.test(e)));
+});

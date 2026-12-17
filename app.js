@@ -22,16 +22,17 @@ function statusLine(t, now) {
   const s = summarize(t, now);
   const last = t.legs[t.legs.length - 1];
   if (!t.legs.length) return `${t.name}: no trip entered yet`;
+  const lands = `. Lands ${both(last.arriveAt, last.to.tz)}`;
   if (s.state === 'not-departed') {
-    return `${t.name}: not departed yet. Leaves ${both(s.nextLeg.departAt, s.nextLeg.from.tz)}`;
+    return `${t.name}: not departed yet. Leaves ${both(s.nextLeg.departAt, s.nextLeg.from.tz)}${lands}`;
   }
   if (s.state === 'arrived') return `${t.name}: arrived in ${last.to.place}`;
   if (s.currentLeg) {
     const l = s.currentLeg;
-    return `${t.name}: ${VERB[l.kind]}, ${l.from.place} → ${l.to.place}, arrives ${both(l.arriveAt, l.to.tz)}`;
+    return `${t.name}: ${VERB[l.kind]}, ${l.from.place} → ${l.to.place}, arrives ${both(l.arriveAt, l.to.tz)}${l === last ? '' : lands}`;
   }
   const n = s.nextLeg;
-  return `${t.name}: between legs, next leaves ${both(n.departAt, n.from.tz)} (${n.from.place} → ${n.to.place})`;
+  return `${t.name}: between legs, next leaves ${both(n.departAt, n.from.tz)} (${n.from.place} → ${n.to.place})${lands}`;
 }
 
 function openTicket(name) {
@@ -84,8 +85,13 @@ $('#unlock').addEventListener('submit', async (e) => {
     $('#error').textContent = err.message === 'wrong password' ? 'Wrong password, try again.' : 'Could not load the itinerary.';
     return;
   }
+  try {
+    render();
+  } catch (err) {
+    $('#error').textContent = `The itinerary could not be displayed: ${err.message}`;
+    return;
+  }
   $('#unlock').hidden = true;
   $('#app').hidden = false;
-  render();
   setInterval(render, 60000);
 });

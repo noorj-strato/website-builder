@@ -44,7 +44,10 @@ try {
   assert.equal(await page.locator('#unlock').isVisible(), false, 'password form hidden after unlock');
   const strip = await page.textContent('#status-strip');
   assert.match(strip, /Dad: in the air/);
-  assert.match(strip, /Sister: on a layover|Sister: in the air/);
+  const lines = await page.locator('#status-strip p').allTextContents();
+  assert.match(lines.find((l) => l.startsWith('Sister')), /in the air.*Lands/);
+  assert.match(lines.find((l) => l.startsWith('Me')), /not departed yet.*Lands/);
+  assert.doesNotMatch(lines.find((l) => l.startsWith('Dad')), /Lands/, 'final leg already says arrives');
   assert.ok(await page.locator('.leg a[href*="flightradar24"]').count() >= 2);
   assert.equal(await page.locator('.leg button.ticket').count(), 3);
   assert.equal(await page.locator('.leg[data-status="in-progress"]').count(), 2);
