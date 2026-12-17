@@ -1,7 +1,9 @@
 import { decryptJson } from './src/crypto.js';
 import { summarize, legStatus, trackingUrl } from './src/model.js';
 
-const VERB = { flight: 'in the air', layover: 'on a layover', train: 'on the train', car: 'on the road', other: 'travelling' };
+const VERB = { flight: 'In the air', layover: 'Layover', train: 'On the train', car: 'On the road', other: 'Travelling' };
+const KIND = { flight: 'Flight', layover: 'Layover', train: 'Train', car: 'Drive', other: 'Transfer' };
+const viewerTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 let data = null;
 
 const el = (tag, props = {}, ...kids) => {
@@ -11,28 +13,31 @@ const el = (tag, props = {}, ...kids) => {
 };
 const $ = (sel) => document.querySelector(sel);
 
-function fmt(iso, timeZone) {
-  return new Intl.DateTimeFormat(undefined, {
-    weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone,
-  }).format(new Date(iso));
-}
-const both = (iso, tz) => `${fmt(iso)} your time (${fmt(iso, tz)} local)`;
+const clock = (iso, timeZone) =>
+  new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hourCycle: 'h23', timeZone }).format(new Date(iso));
+const day = (iso, timeZone) =>
+  new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone }).format(new Date(iso));
+const wd = (iso, timeZone) => new Intl.DateTimeFormat('en-GB', { weekday: 'short', timeZone }).format(new Date(iso));
+const dayClock = (iso, tz) => `${day(iso, tz)} ${clock(iso, tz)}`;
+const hours = (a, b) => {
+  const m = Math.round((new Date(b) - new Date(a)) / 60000);
+  return m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60}` : ''}` : `${m} min`;
+};
+// Viewer's own clock, shown only when it differs from the local one.
+const yours = (iso, tz) => (clock(iso, tz) === clock(iso) ? '' : ` (${clock(iso)} yours)`);
 
-function statusLine(t, now) {
+function status(t, now) {
   const s = summarize(t, now);
   const last = t.legs[t.legs.length - 1];
-  if (!t.legs.length) return `${t.name}: no trip entered yet`;
-  const lands = `. Lands ${both(last.arriveAt, last.to.tz)}`;
-  if (s.state === 'not-departed') {
-    return `${t.name}: not departed yet. Leaves ${both(s.nextLeg.departAt, s.nextLeg.from.tz)}${lands}`;
-  }
-  if (s.state === 'arrived') return `${t.name}: arrived in ${last.to.place}`;
+  if (!last) return 'No trip entered yet';
+  if (s.state === 'arrived') return `Arrived in ${last.to.place}`;
+  if (s.state === 'not-departed') return `Leaves ${dayClock(s.nextLeg.departAt, s.nextLeg.from.tz)}`;
   if (s.currentLeg) {
     const l = s.currentLeg;
-    return `${t.name}: ${VERB[l.kind]}, ${l.from.place} → ${l.to.place}, arrives ${both(l.arriveAt, l.to.tz)}${l === last ? '' : lands}`;
+    return `${VERB[l.kind]} to ${l.to.place}, lands ${clock(l.arriveAt, l.to.tz)}`;
   }
   const n = s.nextLeg;
-  return `${t.name}: between legs, next leaves ${both(n.departAt, n.from.tz)} (${n.from.place} → ${n.to.place})${lands}`;
+  return `Next: ${n.to.place} at ${clock(n.departAt, n.from.tz)}`;
 }
 
 function openTicket(name) {
@@ -44,35 +49,64 @@ function openTicket(name) {
 function legItem(leg, now) {
   const li = el('li', { className: 'leg' });
   li.dataset.status = legStatus(leg, now);
+  const kind = leg.flightNumber ? `${KIND[leg.kind]} ${leg.flightNumber}` : KIND[leg.kind];
+  const meta = `${kind} · ${hours(leg.departAt, leg.arriveAt)} · lands ${day(leg.arriveAt, leg.to.tz) === day(leg.departAt, leg.from.tz) ? '' : wd(leg.arriveAt, leg.to.tz) + ' '}${clock(leg.arriveAt, leg.to.tz)}${yours(leg.arriveAt, leg.to.tz)}`;
+  const what = el('div', { className: 'what' },
+    el('div', { className: 'route' }, leg.from.place, el('em', { textContent: '→' }), leg.to.place),
+    el('div', { className: 'meta', textContent: meta }),
+  );
+  if (leg.note) what.append(el('div', { className: 'meta', textContent: leg.note }));
   const actions = el('div', { className: 'actions' });
   const track = trackingUrl(leg);
-  if (track) actions.append(el('a', { href: track, target: '_blank', rel: 'noopener', textContent: 'Track live' }));
+  if (track) actions.append(el('a', { href: track, target: '_blank', rel: 'noopener', textContent: 'Track' }));
   if (leg.ticket && data.tickets[leg.ticket]) {
-    actions.append(el('button', { type: 'button', className: 'ticket', textContent: 'Ticket', onclick: () => openTicket(leg.ticket) }));
+    actions.append(el('button', { type: 'button', textContent: 'Ticket', onclick: () => openTicket(leg.ticket) }));
   }
+  if (actions.children.length) what.append(actions);
   li.append(
-    el('div', { className: 'kind', textContent: leg.flightNumber ? `${leg.kind} ${leg.flightNumber}` : leg.kind }),
-    el('div', { className: 'route', textContent: `${leg.from.place} → ${leg.to.place}` }),
-    el('div', { className: 'times', textContent: `Departs ${both(leg.departAt, leg.from.tz)}` }),
-    el('div', { className: 'times', textContent: `Arrives ${both(leg.arriveAt, leg.to.tz)}` }),
+    el('div', { className: 'when' }, clock(leg.departAt, leg.from.tz), el('small', { textContent: day(leg.departAt, leg.from.tz).replace(/^\w+,? /, '') })),
+    what,
   );
-  if (leg.note) li.append(el('div', { className: 'times', textContent: leg.note }));
-  if (actions.children.length) li.append(actions);
   return li;
+}
+
+function whoCard(t, now) {
+  const bar = el('div', { className: 'bar', ariaHidden: 'true' }, ...t.legs.map((l) => {
+    const i = el('i');
+    i.dataset.s = legStatus(l, now);
+    return i;
+  }));
+  return el('div', { className: 'who' }, el('b', { textContent: t.name }), el('p', { textContent: status(t, now) }), bar);
+}
+
+function column(t, now) {
+  const done = t.legs.filter((l) => legStatus(l, now) === 'done');
+  const rest = t.legs.filter((l) => legStatus(l, now) !== 'done');
+  const kids = [el('h2', { textContent: t.name })];
+  if (done.length) {
+    kids.push(el('details', { className: 'done' },
+      el('summary', { textContent: `${done.length} completed` }),
+      el('ol', { className: 'timeline' }, ...done.map((l) => legItem(l, now)))));
+  }
+  kids.push(el('ol', { className: 'timeline' }, ...rest.map((l) => legItem(l, now))));
+  return el('div', { className: 'traveller' }, ...kids);
 }
 
 function render() {
   const now = new Date();
   const { itinerary } = data;
-  $('#status-strip').replaceChildren(...itinerary.travellers.map((t) => el('p', { textContent: statusLine(t, now) })));
+  // Keep any completed-legs sections the viewer has opened.
+  const open = new Set([...document.querySelectorAll('details.done[open]')].map((d) => d.parentElement.querySelector('h2').textContent));
+  $('#status-strip').replaceChildren(...itinerary.travellers.map((t) => whoCard(t, now)));
   const meetup = $('#meetup');
   meetup.hidden = !itinerary.meetup;
   if (itinerary.meetup) {
-    meetup.replaceChildren(el('strong', { textContent: 'Meeting up: ' }), `${itinerary.meetup.place}, ${itinerary.meetup.tz ? both(itinerary.meetup.at, itinerary.meetup.tz) : fmt(itinerary.meetup.at)}`);
+    const m = itinerary.meetup;
+    const when = m.tz ? `${dayClock(m.at, m.tz)}${yours(m.at, m.tz)}` : dayClock(m.at);
+    meetup.replaceChildren(el('b', { textContent: `Meet at ${m.place}` }), ' ', el('span', { textContent: when }));
   }
-  $('#timelines').replaceChildren(...itinerary.travellers.map((t) =>
-    el('div', { className: 'traveller' }, el('h2', { textContent: t.name }),
-      el('ol', { className: 'timeline' }, ...t.legs.map((l) => legItem(l, now))))));
+  $('#timelines').replaceChildren(...itinerary.travellers.map((t) => column(t, now)));
+  document.querySelectorAll('details.done').forEach((d) => { if (open.has(d.parentElement.querySelector('h2').textContent)) d.open = true; });
 }
 
 $('#unlock').addEventListener('submit', async (e) => {
