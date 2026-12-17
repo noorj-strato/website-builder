@@ -58,6 +58,7 @@ test('output has no plaintext names or ticket bytes', async () => {
   const s = setup();
   await build({ ...s, password: PW });
   const out = readFileSync(s.outPath, 'utf8');
-  assert.ok(!out.includes('Dad') && !out.includes('Frankfurt'));
+  // strings with spaces/punctuation cannot occur by chance inside base64 ciphertext
+  for (const secret of ['Mexico City (MEX)', 'LH 499', 'dad-flight.pdf', 'Terminal 1 arrivals']) assert.ok(!out.includes(secret));
   assert.ok(!out.includes(s.raw.toString('base64')));
 });
