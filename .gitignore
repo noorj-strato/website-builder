@@ -1,0 +1,5 @@
+data/trips.json
+tickets/
+node_modules/
+.env
+.superpowers/
