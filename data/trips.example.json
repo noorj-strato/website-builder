@@ -1,0 +1,64 @@
+{
+  "meetup": { "place": "Frankfurt Airport, Terminal 1 arrivals", "at": "2027-01-15T15:00:00+01:00" },
+  "travellers": [
+    {
+      "id": "dad",
+      "name": "Dad",
+      "legs": [
+        {
+          "kind": "flight",
+          "from": { "place": "Mexico City (MEX)", "tz": "America/Mexico_City" },
+          "to": { "place": "Frankfurt (FRA)", "tz": "Europe/Berlin" },
+          "departAt": "2027-01-14T22:00:00-06:00",
+          "arriveAt": "2027-01-15T14:20:00+01:00",
+          "flightNumber": "LH 499",
+          "ticket": "dad-flight.pdf"
+        }
+      ]
+    },
+    {
+      "id": "sister",
+      "name": "Sister",
+      "legs": [
+        {
+          "kind": "flight",
+          "from": { "place": "Toronto (YYZ)", "tz": "America/Toronto" },
+          "to": { "place": "Amsterdam (AMS)", "tz": "Europe/Amsterdam" },
+          "departAt": "2027-01-14T18:00:00-05:00",
+          "arriveAt": "2027-01-15T07:30:00+01:00",
+          "flightNumber": "KL 692",
+          "ticket": "sister-flight.pdf"
+        },
+        {
+          "kind": "layover",
+          "from": { "place": "Amsterdam (AMS)", "tz": "Europe/Amsterdam" },
+          "to": { "place": "Amsterdam (AMS)", "tz": "Europe/Amsterdam" },
+          "departAt": "2027-01-15T07:30:00+01:00",
+          "arriveAt": "2027-01-15T09:00:00+01:00"
+        },
+        {
+          "kind": "train",
+          "from": { "place": "Amsterdam Centraal", "tz": "Europe/Amsterdam" },
+          "to": { "place": "Frankfurt Hbf", "tz": "Europe/Berlin" },
+          "departAt": "2027-01-15T09:00:00+01:00",
+          "arriveAt": "2027-01-15T13:30:00+01:00",
+          "ticket": "sister-train.png"
+        }
+      ]
+    },
+    {
+      "id": "me",
+      "name": "Me",
+      "legs": [
+        {
+          "kind": "car",
+          "from": { "place": "Home", "tz": "Europe/Berlin" },
+          "to": { "place": "Frankfurt Airport", "tz": "Europe/Berlin" },
+          "departAt": "2027-01-15T12:00:00+01:00",
+          "arriveAt": "2027-01-15T14:30:00+01:00",
+          "note": "Waiting at arrivals"
+        }
+      ]
+    }
+  ]
+}
